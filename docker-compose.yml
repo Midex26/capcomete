@@ -1,4 +1,4 @@
-# Cap Comète : le jeu et les duels, en un seul service.
+# Cap Comète : le jeu et les duels, et la base des comptes.
 # Dokploy > Create Service > Compose, puis le domaine se règle dans l'interface (service "cap-comete", port 3000, HTTPS).
 services:
   cap-comete:
@@ -10,7 +10,15 @@ services:
     # Pas de "ports" : seul Traefik, le proxy de Dokploy, a besoin de joindre le service
     expose:
       - "3000"
+    depends_on:
+      - cap-comete-base
+    networks:
+      - default
     environment:
+      PGHOST: cap-comete-base
+      PGUSER: capcomete
+      PGDATABASE: capcomete
+      PGPASSWORD: ${MDP_BASE:?Ajoute MDP_BASE dans l'onglet Environment}
       PORT: "3000"
       PROXY: ${PROXY:-1}
       ORIGINES: ${ORIGINES:-}
@@ -33,3 +41,36 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+
+  # Comptes, parties et classement. Joignable seulement par les services de ce fichier
+  cap-comete-base:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    networks:
+      - default
+    environment:
+      POSTGRES_USER: capcomete
+      POSTGRES_DB: capcomete
+      POSTGRES_PASSWORD: ${MDP_BASE:?Ajoute MDP_BASE dans l'onglet Environment}
+    # Ce volume contient toutes les parties des joueurs : il reste sur le serveur d'un déploiement à l'autre
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "capcomete", "-d", "capcomete"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 128m
+    mem_limit: 512m
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  base:
