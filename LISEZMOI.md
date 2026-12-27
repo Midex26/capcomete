@@ -1,7 +1,8 @@
 # Cap Comète : le jeu et les duels, en un seul service
 
 Ce dossier contient tout : le jeu (`jeu/`) et un petit serveur (`serveur.js`) qui sert les fichiers
-et relie deux joueurs pendant un duel. Il n'enregistre rien et n'a pas besoin de base de données.
+relie deux joueurs pendant un duel et tient les comptes et le classement (`comptes.js`). La base est un simple
+fichier SQLite, rangé dans un volume : aucun autre service à installer.
 
 ## Mettre en ligne avec Dokploy (Docker Compose)
 
@@ -28,7 +29,8 @@ Pour vérifier : `https://ton-domaine/duel/etat` doit répondre `{"ok":true,"sal
 - Il n'y a pas de `ports` dans le fichier : Traefik joint le service par le réseau de Dokploy, qui l'ajoute tout seul.
 - Le site répond une dizaine de secondes après le démarrage, une fois le contrôle de santé passé.
 - Garde **une seule instance** : les duels en cours vivent dans la mémoire du service.
-- Pas de volume ni de base de données : rien à sauvegarder côté serveur.
+- Les comptes et le classement sont dans le volume `donnees`, créé tout seul. Il survit aux redéploiements, mais **ne le
+  supprime pas**, et pense à le sauvegarder (Dokploy > Volume Backups).
 
 ## Essayer sur ton ordinateur
 
@@ -50,6 +52,21 @@ et au navigateur. On le retrouve ensuite dans **Journal > Installer l'appli**. S
 2. L'un touche **Duel à deux**, puis **Créer un duel**.
 3. L'autre ouvre le lien reçu, ou tape le code à 4 lettres.
 
+## Comptes et classement
+
+Le compte est facultatif : un pseudo et un mot de passe, sans adresse e-mail. Il garde toute la partie (records, mondes,
+robots) et la rend sur n'importe quel appareil. Les records des joueurs qui ont un compte entrent au classement.
+
+Sans e-mail, un joueur ne peut pas récupérer seul un mot de passe perdu. Dans le terminal du service (Dokploy) :
+
+```sh
+node comptes.js mdp PSEUDO        # affiche un nouveau mot de passe à lui donner
+node comptes.js supprimer PSEUDO  # efface le compte et ses scores (tricheur, pseudo déplacé…)
+```
+
+Les scores sont calculés par le téléphone du joueur : le serveur écarte les valeurs impossibles, mais un tricheur
+motivé peut en inventer un crédible.
+
 ## Mettre à jour
 
 Remplace les fichiers du dépôt par ceux de la nouvelle version, puis `git add -A`, `git commit` et `git push`.
@@ -63,6 +80,7 @@ sinon le jeu le leur dit. Un redéploiement coupe les duels en cours.
 | Nom | Rôle | Valeur par défaut |
 |---|---|---|
 | `PROXY` | `0` si le serveur est exposé directement, sans Traefik devant lui | `1` |
+| `DONNEES` | Dossier de la base des comptes | `/donnees` (Docker), sinon `./donnees` |
 | `ORIGINES` | Autres sites autorisés à ouvrir des duels, séparés par des virgules | vide |
 
 ## Crédits

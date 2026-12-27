@@ -1,5 +1,5 @@
-// Cap Comète : sert les fichiers du jeu et relie deux joueurs pour un duel.
-// Rien n'est enregistré : les salons vivent en mémoire et disparaissent quand les joueurs partent.
+// Cap Comète : sert les fichiers du jeu, relie deux joueurs pour un duel et tient les comptes (comptes.js).
+// Des duels, rien n'est enregistré : les salons vivent en mémoire et disparaissent quand les joueurs partent.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
@@ -24,8 +24,13 @@ const FICHIERS = new Map();
 })(DOSSIER, '/');
 if (!FICHIERS.has('/index.html')) { console.error('index.html introuvable dans ' + DOSSIER); process.exit(1); }
 
+const adresse = req => PROXY && req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',').pop().trim() : req.socket.remoteAddress;
+// Sans base, le jeu et les duels marchent quand même : seuls les comptes et le classement manquent
+const COMPTES = process.env.PGHOST ? require('./comptes').comptes({ adresse, proxy: PROXY }) : null;
+
 const serveur = http.createServer((req, res) => {
-  let u; try { u = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
+  let u, url; try { url = new URL(req.url, 'http://x'); u = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end(); return; }
+  if (u.startsWith('/compte/')) { if (COMPTES) COMPTES.repondre(req, res, url); else res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end('{"m":"Les comptes sont indisponibles pour le moment."}'); return; }
   if (u === '/duel/etat') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, salons: SALONS.size })); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
   const f = FICHIERS.get(u === '/' ? '/index.html' : u);
@@ -75,7 +80,6 @@ function ordre(w, m) {
 }
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
-const adresse = req => PROXY && req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',').pop().trim() : req.socket.remoteAddress;
 serveur.on('upgrade', (req, socket, tete) => {
   const non = c => { socket.write('HTTP/1.1 ' + c + '\r\nConnection: close\r\n\r\n'); socket.destroy(); };
   socket.on('error', () => socket.destroy());
@@ -110,4 +114,4 @@ const ronde = setInterval(() => {
 }, +process.env.RONDE || 8000);
 
 serveur.listen(PORT, () => console.log(`Cap Comète : ${FICHIERS.size} fichiers, port ${PORT}`));
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { clearInterval(ronde); for (const w of wss.clients) w.close(1001, 'redémarrage'); serveur.close(() => process.exit(0)); setTimeout(() => process.exit(0), 1500).unref(); });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { clearInterval(ronde); for (const w of wss.clients) w.close(1001, 'redémarrage'); const fin = () => Promise.resolve(COMPTES?.fermer()).catch(() => { }).finally(() => process.exit(0)); serveur.close(fin); setTimeout(fin, 1500).unref(); setTimeout(() => process.exit(0), 3500).unref(); });
