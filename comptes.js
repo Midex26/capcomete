@@ -13,7 +13,7 @@ const N = 16384, R = 8, P = 5; // coût de scrypt : environ 16 Mo et quelques di
 class Refus extends Error { constructor(code, m, plus) { super(m); this.code = code; this.plus = plus; } }
 
 // L'adresse et le mot de passe de la base viennent des variables PGHOST, PGUSER, PGPASSWORD et PGDATABASE
-const TABLES = `CREATE TABLE IF NOT EXISTS comptes(id text PRIMARY KEY, cle text NOT NULL UNIQUE, pseudo text NOT NULL, mdp text NOT NULL, robot integer NOT NULL DEFAULT 0, partie text, v integer NOT NULL DEFAULT 0, cree timestamptz NOT NULL DEFAULT now());
+const TABLES = `CREATE TABLE IF NOT EXISTS comptes(id text PRIMARY KEY, cle text NOT NULL UNIQUE, pseudo text NOT NULL, mdp text NOT NULL, robot integer NOT NULL DEFAULT 0, look jsonb, partie text, v integer NOT NULL DEFAULT 0, cree timestamptz NOT NULL DEFAULT now());
   CREATE TABLE IF NOT EXISTS sessions(jeton text PRIMARY KEY, compte text NOT NULL REFERENCES comptes(id) ON DELETE CASCADE, fin bigint NOT NULL);
   CREATE INDEX IF NOT EXISTS sessions_compte ON sessions(compte);
   CREATE TABLE IF NOT EXISTS scores(compte text NOT NULL REFERENCES comptes(id) ON DELETE CASCADE, monde text NOT NULL, n bigint NOT NULL, t bigint NOT NULL, PRIMARY KEY(compte, monde));
@@ -73,14 +73,16 @@ function comptes({ adresse, proxy }) {
     if (!s || typeof s !== 'object' || Array.isArray(s) || !('best' in s || 'total' in s)) throw new Refus(400, 'Partie illisible.');
     const j = JSON.stringify(s); if (j.length > MAX_PARTIE) throw new Refus(413, 'Partie trop lourde.');
     const wb = s.wb && typeof s.wb === 'object' ? s.wb : {}, robot = Number.isInteger(s.skin) && s.skin >= 0 && s.skin <= 7 ? s.skin : 0, ms = [], ns = [];
+    // L'apparence du robot, montrée au classement : quelques petits nombres, ou rien
+    const look = Array.isArray(s.look) && s.look.length <= 32 && s.look.every(x => Number.isInteger(x) && x >= 0 && x < 100) && s.look.some(Boolean) ? JSON.stringify(s.look) : null;
     const noter = (m, x, max) => { x = Math.floor(x); if (x > 0 && x <= max) { ms.push(m); ns.push(x); } };
     // Les toutes premières versions du jeu n'avaient qu'un record, celui de Corail
     for (const m of MONDES) noter(m, Object.hasOwn(wb, m) ? +wb[m] : m === 'corail' ? +s.best : 0, PLAFOND);
     noter('total', +s.total, PLAFOND_TOTAL);
     // Une seule requête, donc tout ou rien : les scores ne s'écrivent que si la partie était à jour
-    return !!(await un(`WITH p AS (UPDATE comptes SET partie=$1, robot=$2, v=v+1 WHERE id=$3 AND v=$4 RETURNING id),
+    return !!(await un(`WITH p AS (UPDATE comptes SET partie=$1, robot=$2, look=$8, v=v+1 WHERE id=$3 AND v=$4 RETURNING id),
       s AS (INSERT INTO scores SELECT p.id, x.m, x.n, $7 FROM p, unnest($5::text[], $6::bigint[]) AS x(m, n) ON CONFLICT(compte, monde) DO UPDATE SET n=excluded.n, t=excluded.t WHERE excluded.n>scores.n)
-      SELECT id FROM p`, j, robot, id, v, ms, ns, Date.now()));
+      SELECT id FROM p`, j, robot, id, v, ms, ns, Date.now(), look));
   }
   // Vérifie le mot de passe en freinant les essais, par adresse et par compte
   async function controler(req, c, mdp, cle) {
@@ -120,9 +122,9 @@ function comptes({ adresse, proxy }) {
       const m = u.searchParams.get('monde') || 'total'; if (m !== 'total' && !MONDES.includes(m)) throw new Refus(400, 'Monde inconnu.');
       const c = await qui(req, res), s = c && await un('SELECT n, t FROM scores WHERE monde=$1 AND compte=$2', m, c.id);
       const [k, top, rang] = await Promise.all([un('SELECT count(*) AS k FROM scores WHERE monde=$1', m),
-        db.query('SELECT c.id, c.pseudo, c.robot, s.n FROM scores s JOIN comptes c ON c.id=s.compte WHERE s.monde=$1 ORDER BY s.n DESC, s.t LIMIT ' + TOP, [m]),
+        db.query('SELECT c.id, c.pseudo, c.robot, c.look, s.n FROM scores s JOIN comptes c ON c.id=s.compte WHERE s.monde=$1 ORDER BY s.n DESC, s.t LIMIT ' + TOP, [m]),
         s && un('SELECT count(*) AS k FROM scores WHERE monde=$1 AND (n>$2 OR (n=$2 AND t<$3))', m, s.n, s.t)]);
-      return { joueurs: k.k, top: top.rows.map(l => ({ p: l.pseudo, r: l.robot, n: l.n, ...(c && l.id === c.id ? { moi: true } : {}) })), moi: s ? { rang: rang.k + 1, n: s.n } : null };
+      return { joueurs: k.k, top: top.rows.map(l => ({ p: l.pseudo, r: l.robot, n: l.n, ...(l.look ? { l: l.look } : {}), ...(c && l.id === c.id ? { moi: true } : {}) })), moi: s ? { rang: rang.k + 1, n: s.n } : null };
     },
   };
 
