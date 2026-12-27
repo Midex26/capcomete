@@ -120,9 +120,66 @@ body.nuit{background:#06222b}.nuit #sky{background:#06222b}
 #menu .line{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:4px 16px 16px;background:#0f3640;z-index:1}
 @media(max-height:690px){.pan{padding-top:calc(env(safe-area-inset-top,0px) + 58px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}.pan h1{font-size:clamp(28px,8.6vw,44px)}#menu h1{font-size:clamp(26px,8.6vw,40px)}.fiche{grid-template-columns:60px minmax(0,1fr);margin-bottom:6px}.fiche>i{width:60px;height:60px}.mis{line-height:1.35;margin-bottom:8px}#cbt{margin-bottom:8px}.big{font-size:36px}.res{margin:6px 0 10px}.neuf{margin-bottom:10px}.sec{margin-top:8px}}
 @media(max-height:560px){.pan{padding-top:calc(env(safe-area-inset-top,0px) + 12px);justify-content:flex-end}.pan>h1{display:none}.box{padding:14px}#tip{display:none}#menu .line{bottom:-14px;margin:0 -14px -14px;padding:4px 14px 14px}}
+/* Guide d'installation, montré à la première visite sur téléphone */
+#inst{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(#0f5f6b,#06222b 60%);color:var(--cream);padding:calc(env(safe-area-inset-top,0px) + 20px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(16px,env(safe-area-inset-left,0px))}
+#inst[open]{display:flex;flex-direction:column}#inst .box{flex:none;overflow:visible;margin:auto}#inst:focus{outline:none}
+#inst h2{margin:0;font:400 26px/1.1 "Bowlby One",Impact,sans-serif}.tete{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}.tete img{width:64px;height:64px;border-radius:15px}
+.pas{list-style:none;counter-reset:pas;display:grid;gap:12px;margin:0 0 16px;padding:0}.pas li{counter-increment:pas;position:relative;padding-left:44px;min-height:32px;line-height:1.4;display:flow-root}.pas li::before{content:counter(pas);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:#ffc92e;color:#12333d;display:grid;place-items:center;font-weight:800}
+.pas b{color:#ffc92e}.pas small{display:block;font-size:14px;color:#a9d3cf}.pas svg{width:24px;height:24px;padding:3px;border-radius:7px;background:#1d5361;vertical-align:-6px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#inst .note{font-size:14px;line-height:1.4;color:#a9d3cf}#inst .note b{color:#ffc92e}#inst .haz{margin-bottom:12px}
 </style>
 </head>
 <body>
+<dialog id="inst" tabindex="-1" aria-labelledby="inT"><div class="box"><div class="tete"><img src="icones/icone-192.png" alt=""><h2 id="inT">Installe Cap Comète</h2></div>
+<p id="inP"></p><div class="haz" id="inH" hidden><button class="go" id="inB">Installer</button></div><ol class="pas" id="inL"></ol><p class="note" id="inN" hidden></p>
+<button class="sec" id="inC" hidden>Copier le lien</button><button class="sec" id="inF">Continuer dans le navigateur</button></div></dialog>
+<script>
+// ---------- guide d'installation (version PWA) ----------
+// Placé avant les bibliothèques : à la première visite sur téléphone, il s'affiche avant que le jeu ne se charge.
+{
+const $=id=>document.getElementById(id),CLE='capcomete-guide',ua=navigator.userAgent,d=$('inst');
+const connu=()=>{try{return!!JSON.parse(lu('capcomete')).hist}catch(e){return false}},lu=k=>{try{return localStorage.getItem(k)}catch(e){return null}},noter=()=>{try{localStorage.setItem(CLE,'1')}catch(e){}};
+// Un iPad récent se présente comme un Mac : seul son écran tactile le trahit
+const ios=/iP(hone|ad|od)/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,android=!ios&&/Android/.test(ua);
+const installee=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||!!navigator.standalone;
+// Les navigateurs intégrés aux réseaux sociaux ne savent pas installer une appli
+const integre=/FBA[NV]|FB_IAB|Instagram|Snapchat|TikTok|musical_ly|BytedanceWebview|Line\/|LinkedInApp|Pinterest\/|GSA\//.test(ua)||android&&/; wv\)/.test(ua)||ios&&!/Safari\//.test(ua);
+const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`,PARTAGE=ic('<path d="M12 15V3M8 6.500 12 2.500l4 4M8 10H5v11h14V10h-3"/>'),TROIS=ic('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.500"/>'),POINTS=ic('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'),TRAITS=ic('<path d="M4 6h16M4 12h16M4 18h16"/>');
+function etapes(){
+ const fin='Ouvre <b>Cap Comète</b> depuis ton écran d’accueil.';
+ if(integre)return[`Touche le menu ${ios?POINTS:TROIS} de cette page.`,`Choisis <b>Ouvrir dans ${ios?'Safari':'Chrome'}</b> ou <b>Ouvrir dans le navigateur</b>.<small>Pas trouvé ? Copie le lien ci-dessous et colle-le dans ${ios?'Safari':'Chrome'}.</small>`,'Suis les étapes d’installation qui s’affichent là-bas.'];
+ if(ios){const safari=!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo/.test(ua);
+  return[safari?`Touche <b>Partager</b> ${PARTAGE} dans la barre de Safari.<small>Tu ne le vois pas ? Touche d’abord ${POINTS}.</small>`:`Touche <b>Partager</b> ${PARTAGE}, dans la barre d’adresse ou le menu du navigateur.`,'Fais défiler et choisis <b>Sur l’écran d’accueil</b>.<small>Pas dans la liste ? Touche « Plus » ou « En voir plus ».</small>','Touche <b>Ajouter</b>.',fin]}
+ if(/SamsungBrowser/.test(ua))return[`Touche le menu ${TRAITS} en bas de l’écran.`,'Choisis <b>Ajouter la page à</b>, puis <b>Écran d’accueil</b>.','Confirme avec <b>Ajouter</b> ou <b>Installer</b>.',fin];
+ if(/Firefox/.test(ua))return[`Touche le menu ${TROIS} du navigateur.`,'Choisis <b>Installer</b> ou <b>Ajouter à l’écran d’accueil</b>.<small>Pas dans la liste ? Touche d’abord « Plus ».</small>','Confirme l’ajout.',fin];
+ return[`Touche le menu ${TROIS} du navigateur.`,'Choisis <b>Ajouter à l’écran d’accueil</b> ou <b>Installer l’application</b>.','Confirme avec <b>Installer</b>.',fin];
+}
+// Lus tout de suite : le jeu retire le code de l'adresse dès qu'il est chargé
+let code=new URLSearchParams(location.search).get('duel'),lien=location.href;
+let invite=null,faite=false,libere;const boutonMenu=()=>{const b=$('ji');if(b)b.hidden=installee||faite||!(invite||ios||android)};
+function peindre(){
+ const n=[];
+ $('inT').textContent=faite?'C’est installé !':'Installe Cap Comète';
+ $('inP').textContent=faite?'Ouvre Cap Comète depuis ton écran d’accueil. L’icône peut mettre quelques secondes à apparaître.':integre?`Cette page est ouverte dans une autre appli. Pour installer le jeu, passe d’abord par ${ios?'Safari':'Chrome'} :`:`Sur ${ios?/iPhone|iPod/.test(ua)?'iPhone':'iPad':android?'Android':'cet appareil'}, ajoute le jeu à ton écran d’accueil : il s’ouvre en plein écran, même sans connexion.`;
+ $('inH').hidden=!invite||faite;$('inL').hidden=!!invite||faite;$('inL').innerHTML=etapes().map(t=>`<li>${t}</li>`).join('');
+ if(ios&&!integre)n.push(connu()?'Ta partie ne suit pas toute seule dans l’appli : copie d’abord ton code dans Journal, puis Sauvegarde.':'Installe-la avant de commencer : une partie jouée dans le navigateur ne suit pas toute seule dans l’appli.');
+ if(!integre&&/^[a-z]{4}$/i.test(code||''))n.push(`On t’attend pour un duel ! Dans l’appli, touche « Duel à deux » et tape le code <b>${code.toUpperCase()}</b>.`);
+ $('inN').innerHTML=n.join('<br>');$('inN').hidden=!n.length;$('inC').hidden=!integre;$('inC').textContent='Copier le lien';
+}
+function ouvrir(){peindre();if(d.open)return;d.showModal?d.showModal():d.setAttribute('open','');d.scrollTop=0;d.focus()}
+function fermer(){noter();code=null;lien=location.origin+location.pathname;if(d.close)d.close();else d.removeAttribute('open');libere()}
+$('inF').onclick=fermer;d.addEventListener('cancel',e=>{e.preventDefault();fermer()});
+// Le jeu écoute aussi le clavier : rien ne doit lui parvenir tant que le guide est ouvert
+d.addEventListener('keydown',e=>e.stopPropagation());
+$('inB').onclick=async()=>{const i=invite;if(!i)return;invite=null;i.prompt();const c=await i.userChoice.catch(()=>null);if(c&&c.outcome==='accepted'){faite=true;noter()}peindre();boutonMenu()};
+$('inC').onclick=async()=>{const u=lien;try{await navigator.clipboard.writeText(u);$('inC').textContent='Lien copié !'}catch(e){prompt('Copie ce lien :',u)}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;faite=false;if(d.open)peindre();boutonMenu()});
+addEventListener('appinstalled',()=>{invite=null;faite=true;noter();if(d.open)peindre();boutonMenu()});
+// « pret » attend la fermeture du guide : un duel reçu par lien ne démarre pas derrière lui
+window.CAP_GUIDE={ouvrir,boutonMenu,pret:new Promise(ok=>libere=ok)};
+if(window.CAP_PWA&&(ios||android)&&!installee&&!connu()&&!lu(CLE))ouvrir();else libere();
+}
+</script>
 <div id="sky"><div id="ombre"></div></div>
 <canvas id="c" aria-label="Zone de jeu"></canvas>
 <div id="hud"><div><div id="score">0</div></div><div class="sp"></div>
@@ -279,7 +336,7 @@ function load(){const btn=$('play'),got={};let pics=0;btn.disabled=true;btn.oncl
   tile(tiles,'route',20,8);tile(tiles,'bordure',20,8);tile(land,'sol',40,5);
   hz.flipY=false;hz.wrapS=T.RepeatWrapping;hz.repeat.set(2,1);hz.needsUpdate=true;const hg=new T.PlaneGeometry(340,19.8);hg.attributes.uv.array.forEach((v,i,a)=>{if(i%2)a[i]=1-v});FAR.corail=hz;far=mesh(hg,curve(new T.MeshBasicMaterial({map:hz,transparent:true,depthWrite:false,fog:false})));far.position.set(0,14.5,-116);scene.add(far);
   });
- Promise.all([premier,second]).then(async()=>{if(!save.hist){btn.textContent='Je cherche ta partie…';await Promise.race([retrouver,new Promise(ok=>setTimeout(ok,window.claude?12000:1500))])}if(!libre(save.world))save.world=0;lance=true;situer();mute();try{if(self===top)navigator.storage?.persist?.().catch(()=>{})}catch(e){}dress();PLN.corail=planetN.material.map;meteo();btn.disabled=false;choisir(save.world,true);const cl=codeLien();if(cl)salon(cl);else if(!save.hist){show('debut')}horsLigne()}).catch(e=>{console.warn('chargement impossible',e);btn.disabled=false;btn.textContent='Réessayer';btn.onclick=load})}
+ Promise.all([premier,second]).then(async()=>{if(!save.hist){btn.textContent='Je cherche ta partie…';await Promise.race([retrouver,new Promise(ok=>setTimeout(ok,window.claude?12000:1500))])}if(!libre(save.world))save.world=0;lance=true;situer();mute();try{if(self===top)navigator.storage?.persist?.().catch(()=>{})}catch(e){}dress();PLN.corail=planetN.material.map;meteo();btn.disabled=false;choisir(save.world,true);const cl=codeLien();if(cl)CAP_GUIDE.pret.then(()=>salon(cl));else if(!save.hist){show('debut')}horsLigne()}).catch(e=>{console.warn('chargement impossible',e);btn.disabled=false;btn.textContent='Réessayer';btn.onclick=load})}
 // Un monde supplémentaire : géométrie, textures, horizon et planète, chargés seulement quand on le choisit
 const PLN={},img=(u,srgb)=>new Promise((ok,no)=>new T.TextureLoader().load(u,t=>{t.flipY=false;if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());ok(t)},undefined,no));
 function pack(w,cb=()=>{}){if(PACK[w.id])return PACK[w.id];let n=0;const N=11,f=p=>p.then(x=>(cb(++n/N),x)),i=w.id;
@@ -902,10 +959,8 @@ function horsLigne(){if(!window.CAP_PWA||!('serviceWorker'in navigator))return;c
 // Garde l'écran allumé pendant la partie
 let vl;function veille(){try{if(!vl||vl.released)navigator.wakeLock?.request('screen').then(w=>vl=w).catch(()=>{})}catch(e){}}
 // ---------- installation (version PWA) ----------
-let inv2=null;const debout=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();inv2=e;$('ji').hidden=false});addEventListener('appinstalled',()=>{$('ji').hidden=true;inv2=null});
-if(window.CAP_PWA&&!debout&&/iP(hone|ad|od)/.test(navigator.userAgent))$('ji').hidden=false;
-$('ji').onclick=()=>{if(inv2){inv2.prompt();inv2.userChoice.finally(()=>{inv2=null;$('ji').hidden=true})}else $('info').innerHTML='<b>Sur iPhone</b> : touche le bouton Partager de Safari, puis « Sur l’écran d’accueil ».'};
+// Le guide et l'invitation du navigateur sont gérés en haut de la page, avant le chargement du jeu
+if(window.CAP_PWA)CAP_GUIDE.boutonMenu();$('ji').onclick=()=>CAP_GUIDE.ouvrir();
 // ---------- duel : deux appareils, deux circuits identiques côte à côte ----------
 // Les deux appareils tirent le même circuit de la même graine ; ils n'échangent que les positions, les pièges et les chutes.
 // Chacun fait autorité sur son propre robot. L'adversaire court sur sa piste, à droite de la tienne.
