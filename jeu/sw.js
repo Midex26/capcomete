@@ -21,7 +21,7 @@ const BASE={
 "icones/icone-192.png": "34dcc8dc1b",
 "icones/icone-512.png": "21703eff0a",
 "icones/icone-masque-512.png": "a575f4885a",
-"index.html": "42c2606c85",
+"index.html": "b9e7878779",
 "lib/GLTFLoader.js": "bb74c52af0",
 "lib/three.min.js": "7a7802bf4f",
 "manifest.webmanifest": "2a5584c06d",
