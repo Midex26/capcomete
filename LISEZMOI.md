@@ -39,6 +39,11 @@ docker compose run --rm -p 3000:3000 cap-comete
 
 Puis ouvre `http://localhost:3000`.
 
+## Installer le jeu sur un téléphone
+
+À la première visite sur iPhone, iPad ou Android, un guide s'affiche avant le jeu, avec les étapes propres au système
+et au navigateur. On le retrouve ensuite dans **Journal > Installer l'appli**. Sur ordinateur, il ne s'affiche pas.
+
 ## Jouer un duel
 
 1. Les deux joueurs ouvrent la même adresse.
