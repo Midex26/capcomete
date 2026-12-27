@@ -153,11 +153,11 @@ body.nuit{background:#06222b}.nuit #sky{background:#06222b}
 <body>
 <script>
 // Appli installée sur iOS : la page passe sous la barre d'état mais sa hauteur est annoncée sans elle, d'où une bande vide en bas.
-// On reprend alors la hauteur de l'écran. Ailleurs (Safari, iPad en fenêtre, clavier ouvert), rien ne change.
+// innerHeight peut pourtant être juste : on ne s'y fie pas, on prend toujours la hauteur de l'écran. Ailleurs (Safari, iPad en fenêtre, clavier ouvert), rien ne change.
 {let H='';const caler=()=>{let h='';if(navigator.standalone){const t=document.createElement('i');t.style.cssText='position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';document.body.append(t);const haut=parseFloat(getComputedStyle(t).paddingTop)||0;t.remove();
- const pt=innerWidth<innerHeight,e=pt?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),l=pt?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),m=e-innerHeight;if(haut>0&&innerWidth===l&&m>0&&m<=120)h=e+'px'}
+ const pt=innerWidth<innerHeight,e=pt?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height),l=pt?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),m=e-Math.max(innerHeight,document.documentElement.clientHeight);if(haut>0&&Math.abs(innerWidth-l)<2&&m<=120)h=e+'px'}
  if(h===H)return false;H=h;h?document.documentElement.style.setProperty('--H',h):document.documentElement.style.removeProperty('--H');return true};
-caler();addEventListener('resize',caler);const revoir=()=>{if(caler())dispatchEvent(new Event('resize'))};addEventListener('pageshow',revoir);addEventListener('orientationchange',()=>setTimeout(revoir,400));for(const t of[300,1500])setTimeout(revoir,t)}
+caler();addEventListener('resize',caler);addEventListener('scroll',()=>{if(H&&scrollY&&document.activeElement?.tagName!=='INPUT')scrollTo(0,0)});const revoir=()=>{if(caler())dispatchEvent(new Event('resize'))};addEventListener('pageshow',revoir);addEventListener('orientationchange',()=>setTimeout(revoir,400));for(const t of[300,1500])setTimeout(revoir,t)}
 </script>
 <dialog id="inst" class="plein" tabindex="-1" aria-labelledby="inT"><div class="box"><div class="tete"><img src="icones/icone-192.png" alt=""><h2 id="inT">Installe Cap Comète</h2></div>
 <p id="inP"></p><div class="haz" id="inH" hidden><button class="go" id="inB">Installer</button></div><ol class="pas" id="inL"></ol><p class="note" id="inN" hidden></p>
