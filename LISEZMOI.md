@@ -62,7 +62,7 @@ suit le joueur en course, en duel, au classement et dans son compte.
 
 ## Comptes et classement
 
-Le compte est facultatif : un pseudo et un mot de passe, sans adresse e-mail. Il garde toute la partie (records, mondes,
+Le jeu propose un compte au lancement, une fois par jour, à qui n'en a pas. Il reste facultatif : un pseudo et un mot de passe, sans adresse e-mail. Il garde toute la partie (records, mondes,
 robots) et la rend sur n'importe quel appareil. Les records des joueurs qui ont un compte entrent au classement.
 
 Sans e-mail, un joueur ne peut pas récupérer seul un mot de passe perdu. Dans le terminal du service `cap-comete` (Dokploy) :
@@ -80,7 +80,7 @@ motivé peut en inventer un crédible.
 Remplace les fichiers du dépôt par ceux de la nouvelle version, puis `git add -A`, `git commit` et `git push`.
 Dokploy redéploie tout seul si l'Auto Deploy est activé, sinon touche **Deploy**.
 
-Les joueurs voient « Nouvelle version : mettre à jour ». Les deux joueurs d'un duel doivent avoir la même version :
+Le jeu se met à jour tout seul chez les joueurs, dès qu'ils sont à l'accueil (jamais en pleine course ni en duel). Les deux joueurs d'un duel doivent avoir la même version :
 sinon le jeu le leur dit. Un redéploiement coupe les duels en cours.
 
 ## Réglages (onglet Environment de Dokploy, facultatifs sauf `MDP_BASE`)
