@@ -1,0 +1,16 @@
+{
+  "name": "cap-comete",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cap Comète : sert le jeu et relie deux joueurs pour les duels",
+  "main": "serveur.js",
+  "scripts": {
+    "start": "node serveur.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

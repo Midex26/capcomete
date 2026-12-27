@@ -1,0 +1,35 @@
+# Cap Comète : le jeu et les duels, en un seul service.
+# Dokploy > Create Service > Compose, puis le domaine se règle dans l'interface (service "cap-comete", port 3000, HTTPS).
+services:
+  cap-comete:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    # Pas de "ports" : seul Traefik, le proxy de Dokploy, a besoin de joindre le service
+    expose:
+      - "3000"
+    environment:
+      PORT: "3000"
+      PROXY: ${PROXY:-1}
+      ORIGINES: ${ORIGINES:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/duel/etat').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Le serveur ne fait que lire ses fichiers : aucun droit en plus, aucun volume
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    stop_grace_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

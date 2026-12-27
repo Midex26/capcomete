@@ -1,0 +1,76 @@
+{
+ "name": "Cap Comète",
+ "short_name": "Cap Comète",
+ "description": "Un petit robot, un ciel entier à rallumer et une seule règle : ne touche aucune pièce.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#06222b",
+ "theme_color": "#06222b",
+ "categories": [
+  "games",
+  "entertainment"
+ ],
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-masque-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "captures/1-vaisseau.jpg",
+   "sizes": "780x1560",
+   "type": "image/jpeg",
+   "form_factor": "narrow"
+  },
+  {
+   "src": "captures/2-trou-noir.jpg",
+   "sizes": "780x1560",
+   "type": "image/jpeg",
+   "form_factor": "narrow"
+  },
+  {
+   "src": "captures/3-abysse.jpg",
+   "sizes": "780x1560",
+   "type": "image/jpeg",
+   "form_factor": "narrow"
+  },
+  {
+   "src": "captures/4-praline.jpg",
+   "sizes": "780x1560",
+   "type": "image/jpeg",
+   "form_factor": "narrow"
+  },
+  {
+   "src": "captures/5-carte.jpg",
+   "sizes": "780x1560",
+   "type": "image/jpeg",
+   "form_factor": "narrow"
+  },
+  {
+   "src": "captures/6-large.jpg",
+   "sizes": "1200x675",
+   "type": "image/jpeg",
+   "form_factor": "wide"
+  }
+ ]
+}
