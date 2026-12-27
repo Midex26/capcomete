@@ -34,6 +34,13 @@ Pour vérifier : `https://ton-domaine/duel/etat` doit répondre `{"ok":true,"sal
   redéploiement, mais **ne le supprime pas** : rien d'autre ne garde ces données.
 - Si la base est en panne, le jeu et les duels marchent quand même.
 
+## La boutique
+
+Le joueur gagne un éclat tous les 25 points de lumière rapportés, et les dépense contre des chapeaux, des lunettes et des
+accessoires de dos. Il n'y a pas d'argent réel. Le solde n'est écrit nulle part : il se déduit des points gagnés et des
+achats, donc réunir la partie de deux appareils ne fait rien perdre. Les prix sont dans `PRIX`, dans `jeu/index.html` ;
+un nouvel accessoire s'ajoute toujours à la fin de son rayon (`ACC`), avec `LOOK` et `PRIX` augmentés d'autant.
+
 ## Essayer sur ton ordinateur
 
 ```sh
